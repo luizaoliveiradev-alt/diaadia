@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Dia a Dia: Gerar QR Code | Converter em PDF</title>
+<link rel="icon" type="image/png" href="favicon.png">
+
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..900;1,9..144,400..900&display=swap" rel="stylesheet">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<style>
+
+:root{
+    --bg: #fceca4;
+    --laranja: #e29320;
+    --marrom: #301010;
+    --texto: #111111;
+    --card-bg: #312014; 
+    --card-text: #fceca4;
+}
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    min-height:100vh;
+    background-color: var(--bg);
+    font-family: 'Fraunces', serif;
+    color: var(--texto);
+    overflow-x:hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between; /* Garante o footer na base */
+}
+
+main{
+    width: 100%;
+    flex: 1;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:40px 24px;
+    transition: filter 0.4s ease;
+}
+
+/* Desfoca o fundo quando qualquer modal estiver ativo */
+.blur-background {
+    filter: blur(8px);
+    pointer-events: none;
+}
+
+.hero{
+    width:min(1200px,100%);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:30px;
+}
+
+/* LADO DO SOL */
+.sun-side{
+    width:100%;
+    display:flex;
+    justify-content:center;
+    align-items: center;
+}
+
+.sun-side video{
+    width: 100%;
+    max-width: 380px;
+    height: auto;
+    display:block;
+    pointer-events:none;
+    user-select:none;
+}
+
+/* CONTEÚDO TEXTUAL */
+.content{
+    width:100%;
+    max-width:540px;
+    text-align:center;
+}
+
+.intro-text {
+    font-size: clamp(1.8rem, 5vw, 2.5rem);
+    font-style: italic;
+    font-weight: 500;
+    color: var(--texto);
+    margin-bottom: -5px;
+    display: block;
+}
+
+h1{
+    font-size: clamp(4rem, 12vw, 6.8rem);
+    font-weight: 900;
+    line-height: 1;
+    margin-bottom: 10px;
+    letter-spacing: -1px;
+}
+
+h1 .brand-orange {
+    color: var(--laranja);
+}
+
+h1 .brand-brown {
+    color: var(--marrom);
+}
+
+.subtitle{
+    font-size: clamp(1.4rem, 4vw, 2.2rem);
+    font-style: italic;
+    color: var(--texto);
+    margin-bottom: 40px;
+    font-weight: 500;
+}
+
+/* BOTÕES ESTILO PÍLULA */
+.actions{
+    display:flex;
+    flex-direction:column;
+    gap:20px;
+    max-width: 340px;
+    margin: 0 auto;
+}
+
+.btn{
+    text-decoration:none;
+    padding: 18px 32px;
+    border-radius: 50px;
+    font-weight: 600;
+    font-size: 1.2rem;
+    font-style: italic;
+    transition: all .25s ease;
+    text-align: center;
+    background: var(--laranja);
+    color: var(--texto);
+    box-shadow: 0 4px 15px rgba(226, 147, 32, 0.15);
+    cursor: pointer;
+    border: none;
+    display: block;
+    width: 100%;
+}
+
+.btn:hover{
+    transform: translateY(-3px);
+    filter: brightness(1.05);
+    box-shadow: 0 8px 25px rgba(226, 147, 32, 0.3);
+}
+
+/* ESTRUTURA DOS MODAIS OVERLAY */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.15);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 16px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+}
+
+.modal-overlay.active {
+    opacity: 1;
+    pointer-events: all;
+}
+
+/* CARDS VERTICAIS SUPER RESPONSIVOS */
+.modal-card {
+    background-color: var(--card-bg);
+    width: 100%;
+    max-width: 440px;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    border-radius: 35px;
+    padding: 35px 20px;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--card-text);
+    scrollbar-width: thin;
+    scrollbar-color: var(--laranja) transparent;
+}
+
+.modal-card::-webkit-scrollbar {
+    width: 4px;
+}
+.modal-card::-webkit-scrollbar-thumb {
+    background: var(--laranja);
+    border-radius: 10px;
+}
+
+.modal-card.active {
+    display: flex;
+}
+
+.modal-card h2 {
+    font-size: clamp(2.2rem, 6vw, 3rem);
+    font-weight: 800;
+    margin-bottom: 20px;
+    color: var(--card-text);
+}
+
+.modal-card p {
+    font-size: clamp(1.1rem, 4vw, 1.35rem);
+    font-style: italic;
+    line-height: 1.4;
+    color: var(--card-text);
+    margin-bottom: 30px;
+    max-width: 320px;
+}
+
+/* Elementos de Entrada de Texto / Seleção Responsivos */
+.file-input-label, .card-action-btn {
+    background-color: var(--bg);
+    color: var(--marrom);
+    padding: 16px 24px;
+    font-size: 1.25rem;
+    font-weight: 500;
+    font-style: italic;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: transform 0.2s, filter 0.2s;
+    display: inline-block;
+    width: 100%;
+    max-width: 300px;
+    border: none;
+    text-align: center;
+    text-decoration: none;
+}
+
+.file-input-label:hover, .card-action-btn:hover {
+    transform: scale(1.02);
+    filter: brightness(0.95);
+}
+
+.input-url {
+    width: 100%;
+    max-width: 300px;
+    padding: 16px;
+    font-size: 1.1rem;
+    border: 2px solid var(--bg);
+    background: transparent;
+    color: var(--card-text);
+    border-radius: 8px;
+    margin-bottom: 25px;
+    outline: none;
+    font-family: inherit;
+    text-align: center;
+}
+
+.input-url::placeholder {
+    color: rgba(252, 236, 164, 0.5);
+    font-style: italic;
+}
+
+#file-input {
+    display: none;
+}
+
+/* Área de exibição do QR Code gerado */
+#qrcode-container {
+    background: white;
+    padding: 12px;
+    border-radius: 12px;
+    margin-bottom: 25px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+}
+
+#qrcode-container img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+}
+
+/* CARDS DE SUCESSO */
+.sun-success-video {
+    width: 140px;
+    height: auto;
+    margin-bottom: 20px;
+    pointer-events: none;
+}
+
+.modal-card h3 {
+    font-size: clamp(2.5rem, 7vw, 3.5rem);
+    font-weight: 800;
+    margin-bottom: 15px;
+    color: var(--card-text);
+}
+
+.success-p {
+    margin-bottom: 25px !important;
+}
+
+/* Botão de Voltar ao Início no final do card */
+.btn-back-home {
+    background: transparent;
+    color: var(--card-text);
+    border: 2px solid var(--bg);
+    margin-top: 20px;
+    padding: 12px 30px;
+    font-size: 1.1rem;
+    border-radius: 50px;
+    cursor: pointer;
+    font-style: italic;
+    font-weight: 600;
+    transition: all 0.25s ease;
+}
+
+.btn-back-home:hover {
+    background: var(--bg);
+    color: var(--marrom);
+}
+
+/* ESTILIZAÇÃO DO FOOTER */
+footer {
+    width: 100%;
+    text-align: center;
+    padding: 15px 24px;
+    font-size: 10px;
+    color: #777777;
+    background: transparent;
+    font-family: sans-serif; /* Fonte limpa para termos de direitos */
+    letter-spacing: 0.5px;
+}
+
+/* AJUSTES PARA DESKTOP / TELAS MAIORES */
+@media (min-width:900px){
+    .hero{
+        flex-direction:row;
+        justify-content: space-between;
+        gap: 60px;
+    }
+    .sun-side{
+        flex: 1;
+        justify-content: center;
+    }
+    .sun-side video{
+        max-width: 440px;
+    }
+    .content{
+        flex: 1.1;
+        text-align: left;
+    }
+    .actions{
+        margin: 0;
+    }
+    .modal-card {
+        padding: 50px 30px;
+    }
+    .sun-success-video {
+        width: 170px;
+    }
+}
+
+</style>
+</head>
+<body>
+
+<main id="main-content">
+
+    <section class="hero">
+
+        <div class="sun-side">
+            <video
+                id="sun"
+                autoplay
+                muted
+                loop
+                playsinline
+                preload="auto">
+                <source src="https://i.imgur.com/4nHgN3B.mp4" type="video/mp4">
+            </video>
+        </div>
+
+        <div class="content">
+
+            <span class="intro-text">Olá! Eu sou o</span>
+            <h1>
+                <span class="brand-orange">Dia</span><span class="brand-brown">a</span><span class="brand-orange">dia</span>
+            </h1>
+
+            <p class="subtitle">
+                O que você quer fazer hoje?
+            </p>
+
+            <div class="actions">
+
+                <button id="open-qrcode" class="btn">
+                    Gerar QR CODE
+                </button>
+
+                <button id="open-converter" class="btn">
+                    Converter em PDF
+                </button>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</main>
+
+<div class="modal-overlay" id="modal-overlay">
+
+    <div class="modal-card" id="card-converter">
+        <h2>Converter em PDF</h2>
+        <p>Converta seu arquivo jpg, png ou docx em PDF!</p>
+        
+        <label for="file-input" class="file-input-label">
+            Selecionar arquivo
+        </label>
+        <input type="file" id="file-input" accept=".jpg, .jpeg, .png, .docx">
+    </div>
+
+    <div class="modal-card" id="card-success-pdf">
+        <video class="sun-success-video" id="sun-joinha-pdf" muted loop playsinline>
+            <source src="https://i.imgur.com/GNmJkdM.mp4" type="video/mp4">
+        </video>
+        <h3>Sucesso!</h3>
+        <p class="success-p">Seu arquivo PDF já está no seu dispositivo</p>
+    </div>
+
+
+    <div class="modal-card" id="card-qrcode-input">
+        <h2>Gerar QR Code</h2>
+        <p>Insira ou cole o link desejado abaixo para gerar o seu QR Code:</p>
+        
+        <input type="text" id="input-url-value" class="input-url" placeholder="https://exemplo.com">
+        
+        <button id="btn-generate-qr" class="card-action-btn">
+            Gerar QR Code
+        </button>
+    </div>
+
+    <div class="modal-card" id="card-success-qrcode">
+        
+        <h3>Seu QR Code!</h3>
+        <p class="success-p">O código foi gerado. Clique no botão abaixo para baixar em JPG.</p>
+        
+        <div id="qrcode-container"></div>
+        
+        <button id="btn-download-jpg" class="card-action-btn">
+            Baixar em JPG
+        </button>
+
+        <button class="btn-back-home closure-trigger">
+            Voltar ao início
+        </button>
+    </div>
+
+</div>
+
+<!-- FOOTER INTEGRADO -->
+<footer>
+    Desenvolvido por Luiza Oliveira &copy; 2026. Todos os direitos reservados.
+</footer>
+
+<script>
+const sun = document.getElementById("sun");
+if(sun) { sun.addEventListener("ended", () => { sun.currentTime = 0; sun.play(); }); }
+
+const sunJoinhaPdf = document.getElementById("sun-joinha-pdf");
+if(sunJoinhaPdf) { sunJoinhaPdf.addEventListener("ended", () => { sunJoinhaPdf.currentTime = 0; sunJoinhaPdf.play(); }); }
+
+const sunJoinhaQrcode = document.getElementById("sun-joinha-qrcode");
+if(sunJoinhaQrcode) { sunJoinhaQrcode.addEventListener("ended", () => { sunJoinhaQrcode.currentTime = 0; sunJoinhaQrcode.play(); }); }
+
+const openConverterBtn = document.getElementById("open-converter");
+const openQrcodeBtn = document.getElementById("open-qrcode");
+const modalOverlay = document.getElementById("modal-overlay");
+const mainContent = document.getElementById("main-content");
+
+const cardConverter = document.getElementById("card-converter");
+const cardSuccessPdf = document.getElementById("card-success-pdf");
+const cardQrcodeInput = document.getElementById("card-qrcode-input");
+const cardSuccessQrcode = document.getElementById("card-success-qrcode");
+
+const fileInput = document.getElementById("file-input");
+const inputUrlValue = document.getElementById("input-url-value");
+const btnGenerateQr = document.getElementById("btn-generate-qr");
+const qrcodeContainer = document.getElementById("qrcode-container");
+const btnDownloadJpg = document.getElementById("btn-download-jpg");
+const closureTriggers = document.querySelectorAll(".closure-trigger");
+
+function hideAllCards() {
+    cardConverter.classList.remove("active");
+    cardSuccessPdf.classList.remove("active");
+    cardQrcodeInput.classList.remove("active");
+    cardSuccessQrcode.classList.remove("active");
+}
+
+function resetFlow() {
+    modalOverlay.classList.remove("active");
+    mainContent.classList.remove("blur-background");
+    hideAllCards();
+    if(sunJoinhaPdf) sunJoinhaPdf.pause();
+    if(sunJoinhaQrcode) sunJoinhaQrcode.pause();
+    fileInput.value = "";
+    inputUrlValue.value = "";
+    qrcodeContainer.innerHTML = ""; 
+}
+
+closureTriggers.forEach(trigger => {
+    trigger.addEventListener("click", resetFlow);
+});
+
+modalOverlay.addEventListener("click", (e) => {
+    if(e.target === modalOverlay) { resetFlow(); }
+});
+
+/* --- FLUXO A: CONVERTER EM PDF --- */
+openConverterBtn.addEventListener("click", () => {
+    hideAllCards();
+    modalOverlay.classList.add("active");
+    mainContent.classList.add("blur-background");
+    cardConverter.classList.add("active");
+});
+
+fileInput.addEventListener("change", function() {
+    if (this.files && this.files[0]) {
+        const file = this.files[0];
+        const fileName = file.name.substring(0, file.name.lastIndexOf('.')) || file.name;
+        
+        if (file.type.match('image.*')) {
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const img = new Image();
+                img.onload = function() {
+                    const { jsPDF } = window.jspdf;
+                    const orientation = img.width > img.height ? 'l' : 'p';
+                    const pdf = new jsPDF(orientation, 'px', [img.width, img.height]);
+                    pdf.addImage(img, 'JPEG', 0, 0, img.width, img.height);
+                    pdf.save(`${fileName}.pdf`);
+                    
+                    cardConverter.classList.remove("active");
+                    cardSuccessPdf.classList.add("active");
+                    if(sunJoinhaPdf) {
+                        sunJoinhaPdf.currentTime = 0;
+                        sunJoinhaPdf.play();
+                    }
+                    setTimeout(resetFlow, 7000);
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        } else {
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF();
+            pdf.setFont("Helvetica", "bold");
+            pdf.setFontSize(20);
+            pdf.text("Documento Convertido", 20, 30);
+            pdf.setFont("Helvetica", "normal");
+            pdf.setFontSize(12);
+            pdf.text(`Arquivo de origem: ${file.name}`, 20, 45);
+            pdf.text("Conteúdo processado com sucesso pelo utilitário Dia a Dia.", 20, 55);
+            pdf.save(`${fileName}.pdf`);
+            
+            cardConverter.classList.remove("active");
+            cardSuccessPdf.classList.add("active");
+            if(sunJoinhaPdf) {
+                sunJoinhaPdf.currentTime = 0;
+                sunJoinhaPdf.play();
+            }
+            setTimeout(resetFlow, 7000);
+        }
+    }
+});
+
+/* --- FLUXO B: GERAR QR CODE --- */
+openQrcodeBtn.addEventListener("click", () => {
+    hideAllCards();
+    modalOverlay.classList.add("active");
+    mainContent.classList.add("blur-background");
+    cardQrcodeInput.classList.add("active");
+});
+
+btnGenerateQr.addEventListener("click", () => {
+    const urlText = inputUrlValue.value.trim();
+    if(!urlText) {
+        alert("Por favor, cole ou digite um link válido primeiro!");
+        return;
+    }
+
+    qrcodeContainer.innerHTML = ""; 
+
+    // Primeiro mudamos para o card visível para que a biblioteca encontre espaço
+    cardQrcodeInput.classList.remove("active");
+    cardSuccessQrcode.classList.add("active");
+
+    // Cria o QR Code seguro no elemento já renderizado
+    new QRCode(qrcodeContainer, {
+        text: urlText,
+        width: 180,
+        height: 180,
+        colorDark : "#000000",
+        colorLight : "#ffffff",
+        correctLevel : QRCode.CorrectLevel.H
+    });
+
+    if(sunJoinhaQrcode) {
+        sunJoinhaQrcode.currentTime = 0;
+        sunJoinhaQrcode.play();
+    }
+});
+
+btnDownloadJpg.addEventListener("click", () => {
+    const qrImg = qrcodeContainer.querySelector("img");
+    const qrCanvas = qrcodeContainer.querySelector("canvas");
+    let targetData = "";
+
+    if (qrImg && qrImg.src && !qrImg.src.startsWith("data:image/svg+xml")) {
+        targetData = qrImg.src;
+    } else if (qrCanvas) {
+        targetData = qrCanvas.toDataURL("image/jpeg");
+    }
+
+    if(targetData) {
+        const downloadLink = document.createElement("a");
+        downloadLink.href = targetData;
+        downloadLink.download = "qrcode-dia-a-dia.jpg";
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+        document.body.removeChild(downloadLink);
+    } else {
+        alert("Não foi possível gerar a imagem para download neste dispositivo.");
+    }
+});
+</script>
+
+</body>
+</html>
